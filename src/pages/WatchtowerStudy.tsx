@@ -29,15 +29,14 @@ function CopyBtn({ text, small }: { text: string; small?: boolean }) {
 function WTItem({ it, week }: { it: PreparedWTItem; week: string }) {
   const [expanded, setExpanded] = useState(false)
   return (
-    <Collapsible id={'wt:' + week + ':' + it.num} defaultOpen={false}
+    <Collapsible id={'wt:' + week + ':' + it.num} className="wt-card" defaultOpen={false}
       header={
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span className="tag">¶ {it.paras}</span>
-          <h3 style={{ fontSize: 15, flex: 1, margin: 0 }}>{it.q}</h3>
-        </div>
+        <>
+          <span className="wt-chip">¶ {it.paras}</span>
+          <h3 style={{ fontSize: 15, lineHeight: 1.35, margin: 0 }}>{it.q}</h3>
+        </>
       }>
-      <div className="card" style={{ marginTop: 0, boxShadow: 'none', border: 'none', padding: '8px 0 0' }}>
-      <p style={{ whiteSpace: 'pre-wrap', fontSize: 14, marginTop: 10, background: 'var(--card)', borderRadius: 10, padding: '10px 14px' }}>{it.comment}</p>
+      <p style={{ whiteSpace: 'pre-wrap', fontSize: 14, margin: '0 0 2px', background: 'var(--surface)', borderRadius: 10, padding: '10px 14px' }}>{it.comment}</p>
       <p className="muted" style={{ fontSize: 11, marginTop: 4 }}>Meeting comment — read it aloud as your own words.</p>
       {it.paraNotes && it.paraNotes.length > 0 && (
         <div className="para-notes">
@@ -71,10 +70,9 @@ function WTItem({ it, week }: { it: PreparedWTItem; week: string }) {
           )}
         </>
       )}
-      <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
+      <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>
         <CopyBtn text={it.comment} small />
         <button className="btn ghost" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => share(it.comment, it.q)}><Share2 size={12} /> Share</button>
-      </div>
       </div>
     </Collapsible>
   )
@@ -161,17 +159,19 @@ export default function WatchtowerStudy() {
             </div>
           </div>
 
+          <div className="wt-items">
           {prepared.wt.items.map((it) => <WTItem key={it.num} it={it} week={prepared.weekStart} />)}
+          </div>
 
           <h2 style={{ fontSize: 17, margin: '24px 0 10px' }}>How would you answer? (recap)</h2>
+          <div className="wt-items">
           {prepared.wt.recap.map((r, i) => (
-            <Collapsible key={i} id={'wtr:' + prepared.weekStart + ':' + i} defaultOpen={false}
+            <Collapsible key={i} id={'wtr:' + prepared.weekStart + ':' + i} className="wt-card wt-recapcard" defaultOpen={false}
               header={<p style={{ fontSize: 14, margin: 0 }}><strong>{r.q}</strong></p>}>
-              <div className="card grey" style={{ marginTop: 0, boxShadow: 'none', border: 'none', padding: '0 0 4px' }}>
-                <p style={{ fontSize: 13.5, marginTop: 6 }}>{r.comment}</p>
-              </div>
+              <p style={{ fontSize: 13.5, margin: 0 }}>{r.comment}</p>
             </Collapsible>
           ))}
+          </div>
         </>
       ) : (
         <div className="card grey" style={{ marginTop: 16 }}>

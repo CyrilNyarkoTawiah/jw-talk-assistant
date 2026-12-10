@@ -183,71 +183,79 @@ export default function LifeAndMinistry() {
             const items = prepared.lm.items.filter((it: PreparedLMItem) => seg.kinds.includes(it.kind))
             if (!items.length) return null
             return (
-              <div key={seg.title} className="lm-sec" style={{ ['--seg' as any]: seg.tint }}>
-                <Collapsible
-                  id={'lmsec:' + prepared.weekStart + ':' + seg.title}
-                  defaultOpen
+              <Collapsible
+                key={seg.title}
+                id={'lmsec:' + prepared.weekStart + ':' + seg.title}
+                className="lm-seccard"
+                defaultOpen
+                header={
+                  <>
+                    <span className="lm-seg-icon" style={{ ['--seg' as any]: seg.tint }}><seg.Icon size={15} /></span>
+                    <h2 style={{ margin: 0, fontSize: 14.5, letterSpacing: '.4px', textTransform: 'uppercase' }}>{seg.title}</h2>
+                    <span className="fold-count">{items.length}</span>
+                  </>
+                }
+              >
+              <div className="lm-items">
+              {items.map((it) => (
+                <Collapsible key={it.num} id={'lm:' + prepared.weekStart + ':' + it.num} className="lm-itemcard" defaultOpen={false}
                   header={
-                    <div className="lm-seg" style={{ padding: 0 }}>
-                      <span className="lm-seg-icon"><seg.Icon size={16} /></span>
-                      <h2 style={{ margin: 0 }}>{seg.title}</h2>
-                    </div>
-                  }
-                >
-                {items.map((it) => (
-              <Collapsible key={it.num} id={'lm:' + prepared.weekStart + ':' + it.num} defaultOpen={false}
-                header={<h3 style={{ fontSize: 15.5, margin: '2px 0 0' }}>{it.num}. {it.title} <span className="muted">({it.mins} min.)</span></h3>}>
-            <div className="card" style={{ marginTop: 0, boxShadow: 'none', border: 'none', padding: '4px 0 0' }}>
-              {it.kind !== 'treasures' && it.kind !== 'apply' && it.kind !== 'living' && <span className="tag">{kindLabel[it.kind] ?? it.kind}</span>}
-              <AnswerBody text={it.answer} />
-              {it.picture && <PictureCard pic={it.picture} />}
-              {it.pictureQuestions && it.pictureQuestions.length > 0 && (
-                <div className="cbs-guide">
-                  {it.pictureQuestions.map((c) => (
-                    <div className="cbs-item" key={c.label}>
-                      <span className="cbs-label">{c.label}</span>
-                      <p className="cbs-q">{c.q}</p>
-                      <AnswerBody text={c.answer} />
-                      {c.scriptures.map((s) => (
-                        <p key={s.ref} className="quote">
-                          <strong style={{ color: 'var(--gold-deep)' }}>{s.ref}</strong> — “{s.quote}”
-                        </p>
+                    <>
+                      <span className="lm-num">{it.num}</span>
+                      <h3 style={{ margin: 0, fontSize: 15, lineHeight: 1.35 }}>
+                        {it.title} <span className="lm-mins">{it.mins} min.</span>
+                      </h3>
+                    </>
+                  }>
+                  {it.kind !== 'treasures' && it.kind !== 'apply' && it.kind !== 'living' && <span className="tag">{kindLabel[it.kind] ?? it.kind}</span>}
+                  <AnswerBody text={it.answer} />
+                  {it.picture && <PictureCard pic={it.picture} />}
+                  {it.pictureQuestions && it.pictureQuestions.length > 0 && (
+                    <div className="cbs-guide">
+                      {it.pictureQuestions.map((c) => (
+                        <div className="cbs-item" key={c.label}>
+                          <span className="cbs-label">{c.label}</span>
+                          <p className="cbs-q">{c.q}</p>
+                          <AnswerBody text={c.answer} />
+                          {c.scriptures.map((x) => (
+                            <p key={x.ref} className="quote">
+                              <strong style={{ color: 'var(--gold-deep)' }}>{x.ref}</strong> — “{x.quote}”
+                            </p>
+                          ))}
+                        </div>
                       ))}
                     </div>
-                  ))}
-                </div>
-              )}
-              {it.cbs && it.cbs.length > 0 && (
-                <div className="cbs-guide">
-                  {it.cbs.map((c) => (
-                    <div className="cbs-item" key={c.label}>
-                      <span className="cbs-label">{c.label}</span>
-                      <p className="cbs-q">{c.q}</p>
-                      <AnswerBody text={c.answer} />
-                      {c.scriptures.map((s) => (
-                        <p key={s.ref} className="quote">
-                          <strong style={{ color: 'var(--gold-deep)' }}>{s.ref}</strong> — “{s.quote}”
-                        </p>
+                  )}
+                  {it.cbs && it.cbs.length > 0 && (
+                    <div className="cbs-guide">
+                      {it.cbs.map((c) => (
+                        <div className="cbs-item" key={c.label}>
+                          <span className="cbs-label">{c.label}</span>
+                          <p className="cbs-q">{c.q}</p>
+                          <AnswerBody text={c.answer} />
+                          {c.scriptures.map((x) => (
+                            <p key={x.ref} className="quote">
+                              <strong style={{ color: 'var(--gold-deep)' }}>{x.ref}</strong> — “{x.quote}”
+                            </p>
+                          ))}
+                        </div>
                       ))}
                     </div>
+                  )}
+                  {it.scriptures.map((x) => (
+                    <p key={x.ref} className="quote">
+                      <strong style={{ color: 'var(--gold-deep)' }}>{x.ref}</strong> — “{x.quote}”
+                    </p>
                   ))}
-                </div>
-              )}
-              {it.scriptures.map((s) => (
-                <p key={s.ref} className="quote">
-                  <strong style={{ color: 'var(--gold-deep)' }}>{s.ref}</strong> — “{s.quote}”
-                </p>
-              ))}
-              <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>{it.cite}</p>
-              <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
-                <CopyBtn text={it.answer} small />
-                <button className="btn ghost" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => share(it.answer, it.title)}><Share2 size={12} /> Share</button>
-              </div>
-            </div>
-              </Collapsible>
-                ))}
+                  <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>{it.cite}</p>
+                  <div style={{ marginTop: 10, display: 'flex', gap: 6 }}>
+                    <CopyBtn text={it.answer} small />
+                    <button className="btn ghost" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => share(it.answer, it.title)}><Share2 size={12} /> Share</button>
+                  </div>
                 </Collapsible>
+              ))}
               </div>
+              </Collapsible>
             )
           })}
         </>

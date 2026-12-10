@@ -1,6 +1,9 @@
 /* Release notes shown in the in-app update dialog — key = APP_VERSION.
    The weekly prep job must add an entry here whenever it bumps the version. */
 export const RELEASE_NOTES: Record<string, string[]> = {
+  '3.0.1': [
+    'Cleaner look on the meeting pages — each section and question now has its own card, neater spacing, smoother folding arrows',
+  ],
   '3.0.0': [
     'Now in French too — tap the FR button on Home and everything (Bible, daily text, meetings, study) switches',
     'Every question and section can now fold away — and the app remembers what you folded',

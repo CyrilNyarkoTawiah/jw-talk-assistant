@@ -764,13 +764,48 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .week-menu-row.locked { opacity: .55; cursor: default; }
 .week-menu-row.locked:active { background: none; }
 
-/* ---------- collapsible sections & questions (module memory) ---------- */
-.collap-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0;
-  cursor: pointer; font-family: inherit; text-align: left; color: inherit; padding: 2px 0; }
-.collap-head:hover .collap-chev { color: var(--accent); }
-.collap-chev { flex-shrink: 0; color: var(--muted); transition: transform .18s ease; }
-.collap.open .collap-chev { transform: rotate(180deg); }
-.collap-sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+/* ---------- fold system: every section & question is its own card ---------- */
+.fold { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.fold-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0;
+  cursor: pointer; font-family: inherit; text-align: left; color: inherit; padding: 13px 12px 13px 16px;
+  -webkit-tap-highlight-color: transparent; }
+.fold-head:active { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.fold-headtext { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.fold-chev { flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
+  color: var(--muted); background: color-mix(in srgb, var(--accent) 9%, transparent);
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1), background .2s ease, color .2s ease; }
+.fold:hover .fold-chev { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.fold.open .fold-chev { transform: rotate(180deg); color: var(--accent-deep); }
+.fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.4, 0, .2, 1); }
+.fold.open .fold-body { grid-template-rows: 1fr; }
+.fold-clip { overflow: hidden; min-height: 0; }
+.fold-pad { padding: 2px 16px 14px; }
+
+/* L&M: the three programme sections as cards, items nested inside */
+.lm-seccard { border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); }
+.lm-seccard .fold-head { padding-top: 14px; padding-bottom: 14px; }
+.lm-seccard .fold-pad { padding-top: 0; }
+.lm-seg-icon { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--seg, color-mix(in srgb, var(--accent) 14%, transparent)); color: var(--accent-deep); }
+.fold-count { flex-shrink: 0; font-size: 10.5px; font-weight: 800; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; }
+.lm-items { display: flex; flex-direction: column; gap: 8px; }
+.lm-itemcard { background: var(--card); border-radius: 12px; }
+.lm-itemcard .fold-head { padding: 11px 12px; }
+.lm-itemcard .fold-pad { padding: 0 14px 12px; }
+.lm-num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 800; color: var(--accent-deep);
+  background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.lm-mins { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-left: 6px; white-space: nowrap; }
+.lm-itemcard .quote { margin-top: 8px; }
+
+/* Watchtower: each study question as a card */
+.wt-items { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+.wt-card .fold-head { padding: 12px 12px 12px 14px; }
+.wt-card .fold-pad { padding: 0 14px 12px; }
+.wt-chip { flex-shrink: 0; font-size: 10.5px; font-weight: 800; color: var(--accent-deep);
+  background: color-mix(in srgb, var(--accent) 13%, transparent); border-radius: 999px; padding: 3px 8px; }
+.wt-recapcard { background: var(--card); }
 
 /* ---------- language pill (Home header) ---------- */
 .lang-pill { flex-shrink: 0; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--line));

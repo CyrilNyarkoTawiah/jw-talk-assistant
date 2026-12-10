@@ -774,10 +774,10 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .fold-chev { flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
   color: var(--muted); background: color-mix(in srgb, var(--accent) 9%, transparent);
   transition: transform .3s cubic-bezier(.4, 0, .2, 1), background .2s ease, color .2s ease; }
-.fold:hover .fold-chev { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.fold.open .fold-chev { transform: rotate(180deg); color: var(--accent-deep); }
+.fold:hover > .fold-head .fold-chev { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.fold.open > .fold-head .fold-chev { transform: rotate(180deg); color: var(--accent-deep); }
 .fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.4, 0, .2, 1); }
-.fold.open .fold-body { grid-template-rows: 1fr; }
+.fold.open > .fold-body { grid-template-rows: 1fr; }
 .fold-clip { overflow: hidden; min-height: 0; }
 .fold-pad { padding: 2px 16px 14px; }
 

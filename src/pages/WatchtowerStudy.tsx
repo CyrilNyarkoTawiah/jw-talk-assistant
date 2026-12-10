@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { allWeeks, currentWeek, isWeekUnlocked, useLibrary, weekRange } from '../lib/app'
+import { allWeeks, currentWeek, getLang, isWeekUnlocked, localizedUrl, useLibrary, weekRange } from '../lib/app'
 import { preparedFor, preparedCurrent, type PreparedWTItem } from '../lib/prepared'
 import WeekSwitcher from '../components/WeekSwitcher'
+import Collapsible from '../components/Collapsible'
 import { buildStudyPrompt, askAi, SYSTEM_INSTRUCTIONS } from '../lib/ai'
 import { Copy, Check, ExternalLink, Sparkles, Printer, Share2, CheckCircle2, Lightbulb } from 'lucide-react'
 
@@ -25,14 +26,17 @@ function CopyBtn({ text, small }: { text: string; small?: boolean }) {
   )
 }
 
-function WTItem({ it }: { it: PreparedWTItem }) {
+function WTItem({ it, week }: { it: PreparedWTItem; week: string }) {
   const [expanded, setExpanded] = useState(false)
   return (
-    <div className="card" style={{ marginTop: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-        <span className="tag">¶ {it.paras}</span>
-        <h3 style={{ fontSize: 15, flex: 1 }}>{it.q}</h3>
-      </div>
+    <Collapsible id={'wt:' + week + ':' + it.num} defaultOpen={false}
+      header={
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <span className="tag">¶ {it.paras}</span>
+          <h3 style={{ fontSize: 15, flex: 1, margin: 0 }}>{it.q}</h3>
+        </div>
+      }>
+      <div className="card" style={{ marginTop: 0, boxShadow: 'none', border: 'none', padding: '8px 0 0' }}>
       <p style={{ whiteSpace: 'pre-wrap', fontSize: 14, marginTop: 10, background: 'var(--card)', borderRadius: 10, padding: '10px 14px' }}>{it.comment}</p>
       <p className="muted" style={{ fontSize: 11, marginTop: 4 }}>Meeting comment — read it aloud as your own words.</p>
       {it.paraNotes && it.paraNotes.length > 0 && (
@@ -71,7 +75,8 @@ function WTItem({ it }: { it: PreparedWTItem }) {
         <CopyBtn text={it.comment} small />
         <button className="btn ghost" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => share(it.comment, it.q)}><Share2 size={12} /> Share</button>
       </div>
-    </div>
+      </div>
+    </Collapsible>
   )
 }
 
@@ -79,7 +84,8 @@ export default function WatchtowerStudy() {
   const [selWeek, setSelWeek] = useState(() => currentWeek()?.weekStart ?? '')
   const effective = isWeekUnlocked(selWeek) ? selWeek : (currentWeek()?.weekStart ?? '')
   const week = allWeeks().find((w) => w.weekStart === effective) ?? currentWeek()
-  const prepared = (effective ? preparedFor(effective) : null) ?? preparedCurrent()
+  const lang = getLang()
+  const prepared = (effective ? preparedFor(effective, lang) : null) ?? preparedCurrent(lang)
   const { add } = useLibrary()
 
   // custom prep (secondary)
@@ -129,7 +135,7 @@ export default function WatchtowerStudy() {
         <div className="head-row">
           {week && <WeekSwitcher selected={week.weekStart} onSelect={setSelWeek} />}
           {week && (
-            <a className="src-chip" href={week.watchtower.sourceUrl} target="_blank" rel="noreferrer">
+            <a className="src-chip" href={localizedUrl(week.watchtower.sourceUrl, lang)} target="_blank" rel="noreferrer">
               Study article <ExternalLink size={11} />
             </a>
           )}
@@ -155,14 +161,16 @@ export default function WatchtowerStudy() {
             </div>
           </div>
 
-          {prepared.wt.items.map((it) => <WTItem key={it.num} it={it} />)}
+          {prepared.wt.items.map((it) => <WTItem key={it.num} it={it} week={prepared.weekStart} />)}
 
           <h2 style={{ fontSize: 17, margin: '24px 0 10px' }}>How would you answer? (recap)</h2>
           {prepared.wt.recap.map((r, i) => (
-            <div className="card grey" key={i} style={{ marginTop: 10 }}>
-              <p style={{ fontSize: 14 }}><strong>{r.q}</strong></p>
-              <p style={{ fontSize: 13.5, marginTop: 6 }}>{r.comment}</p>
-            </div>
+            <Collapsible key={i} id={'wtr:' + prepared.weekStart + ':' + i} defaultOpen={false}
+              header={<p style={{ fontSize: 14, margin: 0 }}><strong>{r.q}</strong></p>}>
+              <div className="card grey" style={{ marginTop: 0, boxShadow: 'none', border: 'none', padding: '0 0 4px' }}>
+                <p style={{ fontSize: 13.5, marginTop: 6 }}>{r.comment}</p>
+              </div>
+            </Collapsible>
           ))}
         </>
       ) : (

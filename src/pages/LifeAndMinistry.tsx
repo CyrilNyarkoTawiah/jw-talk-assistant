@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { allWeeks, currentWeek, isWeekUnlocked, JW_LINKS, useLibrary, weekRange } from '../lib/app'
+import { allWeeks, currentWeek, getLang, isWeekUnlocked, JW_LINKS, localizedUrl, useLibrary, weekRange } from '../lib/app'
 import { preparedFor, preparedCurrent, type PreparedLMItem, type PreparedPicture } from '../lib/prepared'
 import WeekSwitcher from '../components/WeekSwitcher'
+import Collapsible from '../components/Collapsible'
 import { buildStudyPrompt, buildGemsPrompt, askAi, SYSTEM_INSTRUCTIONS } from '../lib/ai'
 import { Copy, Check, ExternalLink, Sparkles, Printer, Share2, CheckCircle2, ImageIcon, Gem, Megaphone, Users } from 'lucide-react'
 
@@ -36,10 +37,11 @@ function AnswerBody({ text }: { text: string }) {
   return (
     <p style={{ whiteSpace: 'pre-wrap', fontSize: 14, marginTop: 8 }}>
       {text.split('\n').map((line, i) => {
-        const m = line.match(/^(.+?)\((Publisher|Householder)\):(\s?.*)$/)
+        const m = line.match(/^(.+?)\((Publisher|Proclamateur|Householder|Interlocutrice|Interlocuteur)\):(\s?.*)$/)
         if (!m) return <span key={i}>{line + '\n'}</span>
+        const isPub = m[2] === 'Publisher' || m[2] === 'Proclamateur'
         return (
-          <span key={i} className={'dlg ' + (m[2] === 'Publisher' ? 'dlg-pub' : 'dlg-hh')}>
+          <span key={i} className={'dlg ' + (isPub ? 'dlg-pub' : 'dlg-hh')}>
             <strong>{m[1]}({m[2]}):</strong>{m[3] + '\n'}
           </span>
         )
@@ -74,7 +76,8 @@ export default function LifeAndMinistry() {
   const [selWeek, setSelWeek] = useState(() => currentWeek()?.weekStart ?? '')
   const effective = isWeekUnlocked(selWeek) ? selWeek : (currentWeek()?.weekStart ?? '')
   const week = allWeeks().find((w) => w.weekStart === effective) ?? currentWeek()
-  const prepared = (effective ? preparedFor(effective) : null) ?? preparedCurrent()
+  const lang = getLang()
+  const prepared = (effective ? preparedFor(effective, lang) : null) ?? preparedCurrent(lang)
   const { add } = useLibrary()
 
   // ---- extra (custom) prep, secondary tool ----
@@ -153,7 +156,7 @@ export default function LifeAndMinistry() {
         <div className="head-row">
           {week && <WeekSwitcher selected={week.weekStart} onSelect={setSelWeek} />}
           {week && (
-            <a className="src-chip" href={week.lifeAndMinistry.sourceUrl} target="_blank" rel="noreferrer">
+            <a className="src-chip" href={localizedUrl(week.lifeAndMinistry.sourceUrl, lang)} target="_blank" rel="noreferrer">
               Workbook <ExternalLink size={11} />
             </a>
           )}
@@ -181,14 +184,21 @@ export default function LifeAndMinistry() {
             if (!items.length) return null
             return (
               <div key={seg.title} className="lm-sec" style={{ ['--seg' as any]: seg.tint }}>
-                <div className="lm-seg">
-                  <span className="lm-seg-icon"><seg.Icon size={16} /></span>
-                  <h2>{seg.title}</h2>
-                </div>
+                <Collapsible
+                  id={'lmsec:' + prepared.weekStart + ':' + seg.title}
+                  defaultOpen
+                  header={
+                    <div className="lm-seg" style={{ padding: 0 }}>
+                      <span className="lm-seg-icon"><seg.Icon size={16} /></span>
+                      <h2 style={{ margin: 0 }}>{seg.title}</h2>
+                    </div>
+                  }
+                >
                 {items.map((it) => (
-            <div className="card" key={it.num} style={{ marginTop: 12 }}>
+              <Collapsible key={it.num} id={'lm:' + prepared.weekStart + ':' + it.num} defaultOpen={false}
+                header={<h3 style={{ fontSize: 15.5, margin: '2px 0 0' }}>{it.num}. {it.title} <span className="muted">({it.mins} min.)</span></h3>}>
+            <div className="card" style={{ marginTop: 0, boxShadow: 'none', border: 'none', padding: '4px 0 0' }}>
               {it.kind !== 'treasures' && it.kind !== 'apply' && it.kind !== 'living' && <span className="tag">{kindLabel[it.kind] ?? it.kind}</span>}
-              <h3 style={{ fontSize: 15.5, margin: '8px 0 2px' }}>{it.num}. {it.title} <span className="muted">({it.mins} min.)</span></h3>
               <AnswerBody text={it.answer} />
               {it.picture && <PictureCard pic={it.picture} />}
               {it.pictureQuestions && it.pictureQuestions.length > 0 && (
@@ -234,7 +244,9 @@ export default function LifeAndMinistry() {
                 <button className="btn ghost" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => share(it.answer, it.title)}><Share2 size={12} /> Share</button>
               </div>
             </div>
+              </Collapsible>
                 ))}
+                </Collapsible>
               </div>
             )
           })}

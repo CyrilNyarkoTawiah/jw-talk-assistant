@@ -109,3 +109,26 @@ export function weekRange(w: { weekStart: string; weekEnd: string }): string {
   const b = `${ed} ${M[em - 1]}`
   return sy === ey ? `${a} – ${b} ${ey}` : `${a} ${sy} – ${b} ${ey}`
 }
+
+/* ---- language (content language: English | French) ---- */
+export type AppLang = 'en' | 'fr'
+
+export function getLang(): AppLang {
+  try { return localStorage.getItem('jwtalk_lang') === 'fr' ? 'fr' : 'en' } catch { return 'en' }
+}
+
+export function setLang(l: AppLang) {
+  try { localStorage.setItem('jwtalk_lang', l) } catch { /* ignore */ }
+  location.reload()
+}
+
+/** Rewrite an English WOL/jw.org URL into the active language (same doc ids, French route r30/lp-f). */
+export function localizedUrl(url: string, lang: AppLang): string {
+  if (!url || lang !== 'fr') return url
+  return url
+    .replace('/en/wol/d/r1/lp-e/', '/fr/wol/d/r30/lp-f/')
+    .replace('/en/wol/pc/r1/lp-e/', '/fr/wol/pc/r30/lp-f/')
+    .replace('/en/wol/mp/r1/lp-e/', '/fr/wol/mp/r30/lp-f/')
+    .replace('/en/wol/b/r1/lp-e/', '/fr/wol/b/r30/lp-f/')
+    .replace('https://www.jw.org/en/', 'https://www.jw.org/fr/')
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { JW_LINKS } from '../lib/app'
+import { JW_LINKS, getLang, localizedUrl } from '../lib/app'
 import { BookOpen, ExternalLink } from 'lucide-react'
 
 const BOOKS = [
@@ -38,7 +38,9 @@ export function refToWolUrl(ref: string): string | null {
   if (!name) return null
   const [book, bookNum] = BOOKS.find(([b]) => b === name)!
   const verse = m[3] ? `#study=${m[3]}` : ''
-  return `https://wol.jw.org/en/wol/b/r1/lp-e/nwt/${bookNum}/${m[2]}${verse}`
+  return getLang() === 'fr'
+    ? `https://wol.jw.org/fr/wol/b/r30/lp-f/nwt/${bookNum}/${m[2]}${verse}`
+    : `https://wol.jw.org/en/wol/b/r1/lp-e/nwt/${bookNum}/${m[2]}${verse}`
 }
 
 export default function BibleStudy() {
@@ -93,7 +95,7 @@ export default function BibleStudy() {
         <span className="tag">All 66 books — NWT on WOL</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
           {BOOKS.map(([name, num]) => (
-            <a key={name} href={`https://wol.jw.org/en/wol/b/r1/lp-e/nwt/${num}/1`} target="_blank" rel="noreferrer"
+            <a key={name} href={getLang() === 'fr' ? `https://wol.jw.org/fr/wol/b/r30/lp-f/nwt/${num}/1` : `https://wol.jw.org/en/wol/b/r1/lp-e/nwt/${num}/1`} target="_blank" rel="noreferrer"
               style={{ fontSize: 12, background: 'var(--card)', color: 'var(--ink)', borderRadius: 8, padding: '4px 9px' }}>
               {name}
             </a>

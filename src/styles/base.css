@@ -763,3 +763,18 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .week-menu-no { font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .week-menu-row.locked { opacity: .55; cursor: default; }
 .week-menu-row.locked:active { background: none; }
+
+/* ---------- collapsible sections & questions (module memory) ---------- */
+.collap-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0;
+  cursor: pointer; font-family: inherit; text-align: left; color: inherit; padding: 2px 0; }
+.collap-head:hover .collap-chev { color: var(--accent); }
+.collap-chev { flex-shrink: 0; color: var(--muted); transition: transform .18s ease; }
+.collap.open .collap-chev { transform: rotate(180deg); }
+.collap-sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+/* ---------- language pill (Home header) ---------- */
+.lang-pill { flex-shrink: 0; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent-deep, var(--navy));
+  font-weight: 800; font-size: 11px; letter-spacing: .8px; border-radius: 999px; padding: 6px 12px;
+  cursor: pointer; font-family: inherit; }
+.lang-pill:active { transform: scale(.94); }

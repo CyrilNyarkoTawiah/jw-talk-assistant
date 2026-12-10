@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { currentWeek, isCurrent, JW_LINKS, useLibrary, weekRange, type WeekEntry } from '../lib/app'
 import { useTheme } from '../App'
 import { preparedCurrent } from '../lib/prepared'
+import { getLang, setLang } from '../lib/app'
 import newsData from '../data/news.json'
 import { BookOpen, Landmark, Mic2, Search, CalendarDays, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, CheckCircle2, Quote, Library as LibraryIcon, MessageCircleQuestion, Bell, ExternalLink, RefreshCw } from 'lucide-react'
 
@@ -327,6 +328,14 @@ function HomeInner({ onDiscover }: { onDiscover: () => void }) {
             {today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </div>
+        <button
+          className="lang-pill"
+          style={{ marginLeft: 'auto' }}
+          title={getLang() === 'fr' ? 'Switch to English' : 'Passer en français'}
+          onClick={() => setLang(getLang() === 'fr' ? 'en' : 'fr')}
+        >
+          {getLang() === 'fr' ? 'EN' : 'FR'}
+        </button>
       </div>
 
       {/* daily text hero */}

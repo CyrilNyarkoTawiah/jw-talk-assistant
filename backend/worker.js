@@ -49,6 +49,18 @@ export default {
 
 /* ---------- visitor tracking ---------- */
 
+// Beacons from app versions older than the rehaul are ignored entirely: those
+// bundles do not carry the required-name gate, so their traffic must never
+// reach the records. Raise this to the version that introduced the latest
+// tracking change.
+const MIN_TRACK_VERSION = '3.2.2';
+
+function cmpVer(a, b) {
+  const pa = String(a || '0').split('.').map(Number);
+  const pb = String(b || '0').split('.').map(Number);
+  return (pa[0] - pb[0]) || (pa[1] - pb[1]) || (pa[2] - pb[2]);
+}
+
 async function ensureSchema(db) {
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS users (
@@ -86,6 +98,7 @@ async function track(request, env) {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return new Response('Bad id', { status: 400 });
   if (!vid || !/^[A-Za-z0-9_-]{6,40}$/.test(vid)) return new Response('Bad vid', { status: 400 });
   if (!name) return new Response(null, { status: 204 }); // named users only
+  if (!v || cmpVer(v, MIN_TRACK_VERSION) < 0) return new Response(null, { status: 204 }); // pre-rehaul bundles: ignored
   const now = new Date().toISOString();
   const day = now.slice(0, 10); // UTC == Accra (GMT)
 

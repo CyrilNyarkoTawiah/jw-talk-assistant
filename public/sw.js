@@ -44,7 +44,9 @@ self.addEventListener('fetch', (e) => {
   if (isShell) {
     // network-first: the app shell must always be the latest deployed version
     e.respondWith(
-      fetch(e.request).then((res) => {
+      // cache:'reload' — the shell must come from the origin, never the CDN's
+      // stale copy (that window is how an old bundle could sneak back in)
+      fetch(e.request, { cache: 'reload' }).then((res) => {
         if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone()))
         return res
       }).catch(() => caches.match(e.request, { ignoreSearch: true })),

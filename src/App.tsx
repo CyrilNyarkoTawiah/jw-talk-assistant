@@ -310,7 +310,6 @@ function Shell() {
         </button>
       </nav>
       {moreOpen && <Sheet onClose={() => setMoreOpen(false)} />}
-      <UpdateDialog />
     </div>
   )
 }
@@ -381,6 +380,7 @@ function AppInner() {
       )}
       {profileDone && showOnboard && <Onboarding onDone={() => { localStorage.setItem('jwtalk_onboarded', '1'); setShowOnboard(false) }} />}
       {profileDone && <Shell />}
+      <UpdateDialog />
     </>
   )
 }

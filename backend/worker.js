@@ -61,17 +61,21 @@ async function track(request, env) {
   const id = String(body.id || '').slice(0, 64);
   const name = String(body.name || '').slice(0, 40);
   const page = String(body.page || '').slice(0, 120);
+  const v = String(body.v || '').slice(0, 12);
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return new Response('Bad id', { status: 400 });
   const now = new Date().toISOString();
 
   await ensureSchema(env.DB);
+  for (const [table, col] of [['visitors', 'last_version'], ['visits', 'v']]) {
+    try { await env.DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} TEXT`).run(); } catch { /* exists */ }
+  }
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO visitors (id, name, first_seen, last_seen, visits) VALUES (?1, ?2, ?3, ?3, 1)
-       ON CONFLICT(id) DO UPDATE SET last_seen=?3, visits=visits+1,
+      `INSERT INTO visitors (id, name, first_seen, last_seen, visits, last_version) VALUES (?1, ?2, ?3, ?3, 1, ?4)
+       ON CONFLICT(id) DO UPDATE SET last_seen=?3, visits=visits+1, last_version=COALESCE(?4, visitors.last_version),
          name=CASE WHEN ?2<>'' THEN ?2 ELSE visitors.name END`
-    ).bind(id, name, now),
-    env.DB.prepare(`INSERT INTO visits (id, ts, page) VALUES (?1, ?2, ?3)`).bind(id, now, page),
+    ).bind(id, name, now, v),
+    env.DB.prepare(`INSERT INTO visits (id, ts, page, v) VALUES (?1, ?2, ?3, ?4)`).bind(id, now, page, v),
   ]);
   return new Response(null, { status: 204 });
 }
@@ -96,7 +100,7 @@ async function stats(url, request, env) {
     last30Days: await safe(`SELECT substr(ts, 1, 10) AS day, COUNT(*) AS n FROM visits
                     GROUP BY day ORDER BY day DESC LIMIT 30`),
     topPages: await safe(`SELECT page, COUNT(*) AS n FROM visits GROUP BY page ORDER BY n DESC LIMIT 10`),
-    visitors: await safe(`SELECT id, name, first_seen, last_seen, visits FROM visitors
+    visitors: await safe(`SELECT id, name, first_seen, last_seen, visits, last_version FROM visitors
                     ORDER BY last_seen DESC LIMIT 100`),
   };
 
@@ -175,8 +179,9 @@ function dashboardHtml(data) {
           <td>${esc(humanTime(v.first_seen, now))}</td>
           <td>${esc(humanTime(v.last_seen, now))}</td>
           <td class="vnum">${v.visits}</td>
+          <td class="vver">${v.last_version ? esc(v.last_version) : '<span class="anon">—</span>'}</td>
         </tr>`).join('')
-    : '<tr><td colspan="4" class="empty">No visitors yet.</td></tr>';
+    : '<tr><td colspan="5" class="empty">No visitors yet.</td></tr>';
 
   const anonCount = data.visitors.filter((v) => !v.name).length;
   const anonNote = anonCount > 0
@@ -217,6 +222,7 @@ function dashboardHtml(data) {
   .vname { font-weight: 600; }
   .anon { color: #6d7484; font-weight: 400; font-style: italic; }
   .vnum, th:last-child { text-align: right; }
+  .vver { font-size: 11px; color: #7d8595; font-variant-numeric: tabular-nums; }
   .empty { color: #6d7484; font-style: italic; padding: 8px 2px; }
   .foot { margin-top: 26px; color: #565d6d; font-size: 11.5px; text-align: center; }
   .anon-note { margin-top: 10px; color: #8b93a5; font-size: 12px; font-style: italic; }
@@ -239,7 +245,7 @@ function dashboardHtml(data) {
 
 <h2>Visitors</h2>
 <div class="card"><table>
-  <tr><th>Person</th><th>First seen</th><th>Last seen</th><th>Visits</th></tr>
+  <tr><th>Person</th><th>First seen</th><th>Last seen</th><th>Visits</th><th>App version</th></tr>
   ${vRows}
 </table></div>
 ${anonNote}

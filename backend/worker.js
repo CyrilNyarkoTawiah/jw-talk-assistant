@@ -135,7 +135,7 @@ function humanTime(iso, now) {
   const d = new Date(iso);
   if (isNaN(d)) return '—';
   const days = Math.floor((now - d) / 86400000);
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   if (days <= 0) return `Today ${time}`;
   if (days === 1) return `Yesterday ${time}`;
   if (days < 7) return `${days} days ago`;
@@ -178,6 +178,11 @@ function dashboardHtml(data) {
         </tr>`).join('')
     : '<tr><td colspan="4" class="empty">No visitors yet.</td></tr>';
 
+  const anonCount = data.visitors.filter((v) => !v.name).length;
+  const anonNote = anonCount > 0
+    ? `<p class="anon-note">${anonCount} unnamed visit${anonCount === 1 ? '' : 's'} — installed before names became required. Their next visit will ask for a full name, and this row fills in automatically.</p>`
+    : '';
+
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -214,6 +219,7 @@ function dashboardHtml(data) {
   .vnum, th:last-child { text-align: right; }
   .empty { color: #6d7484; font-style: italic; padding: 8px 2px; }
   .foot { margin-top: 26px; color: #565d6d; font-size: 11.5px; text-align: center; }
+  .anon-note { margin-top: 10px; color: #8b93a5; font-size: 12px; font-style: italic; }
 </style></head><body>
 <h1>Visiting Records</h1>
 <p class="sub">JW Study Assistant · updated ${esc(humanTime(data.generatedAt, now))}</p>
@@ -236,6 +242,7 @@ function dashboardHtml(data) {
   <tr><th>Person</th><th>First seen</th><th>Last seen</th><th>Visits</th></tr>
   ${vRows}
 </table></div>
+${anonNote}
 
 <p class="foot">Private page — token-protected. Anonymous per-install counts; a name appears only if the visitor typed one.</p>
 </body></html>`;

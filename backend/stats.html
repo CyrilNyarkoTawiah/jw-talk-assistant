@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visiting records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080b12;--panel:#10151f;--panel2:#151b28;--line:#222a3a;--text:#f2f4f9;--mute:#8f99ae;--faint:#5a6479;
+  --gold:#f0c863;--study:#6aa5ff;--lm:#f2a43a;--other:#5b6579;--live:#4ade80;--glow:rgba(240,200,99,.10);
+  --r:18px;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){
+  --bg:#f3f4f8;--panel:#fff;--panel2:#f8f9fc;--line:#e3e6ee;--text:#141926;--mute:#5b647a;--faint:#9aa2b4;
+  --gold:#c08a14;--study:#2f6fe0;--lm:#cc7a08;--other:#b9c0cf;--live:#16a34a;--glow:rgba(192,138,20,.10);color-scheme:light}}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{font:15px/1.5 Figtree,system-ui,sans-serif;color:var(--text);min-height:100vh;
+  background:radial-gradient(900px 420px at 12% -8%,var(--glow),transparent 70%),
+  radial-gradient(700px 400px at 100% 0,color-mix(in srgb,var(--study) 12%,transparent),transparent 70%),var(--bg);
+  background-attachment:fixed;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);font-variant-numeric:tabular-nums}
+.wrap{max-width:1020px;margin:0 auto;padding:34px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+h1{font-size:30px;font-weight:700;letter-spacing:-.03em;background:linear-gradient(90deg,var(--text),color-mix(in srgb,var(--gold) 70%,var(--text)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:13.5px;margin-top:4px;display:flex;align-items:center;gap:9px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px color-mix(in srgb,var(--live) 22%,transparent);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--live) 0%,transparent)}}
+nav{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+nav button{font:inherit;font-size:14px;font-weight:600;color:var(--mute);background:none;border:0;padding:8px 20px;border-radius:999px;cursor:pointer;transition:.2s}
+nav button[aria-selected=true]{background:linear-gradient(135deg,#f6d57c,#d9a93a);color:#1a1405;box-shadow:0 4px 18px -4px rgba(240,200,99,.55)}
+button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);box-shadow:0 20px 40px -28px rgba(0,0,0,.7)}
+.band{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.band.panel{background:none;border:0;box-shadow:none;border-radius:0}
+.stat{--c:var(--gold);position:relative;overflow:hidden;padding:20px 20px 18px;border-radius:var(--r);border:1px solid var(--line);
+  background:radial-gradient(160px 90px at 100% 0,color-mix(in srgb,var(--c) 22%,transparent),transparent),linear-gradient(180deg,var(--panel2),var(--panel))}
+.stat:nth-child(2){--c:var(--study)}.stat:nth-child(3){--c:var(--live)}.stat:nth-child(4){--c:var(--lm)}
+.stat:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.stat b{display:block;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-.035em}
+.stat span{font-size:13.5px;color:var(--mute)}
+.stat i{font-style:normal;font-size:11.5px;font-weight:600;margin-left:8px;color:var(--live);background:color-mix(in srgb,var(--live) 15%,transparent);padding:2px 8px;border-radius:99px}
+.spark{display:block;width:100%;height:30px;margin-top:10px}
+
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;margin-bottom:16px}
+.card{padding:22px 24px}
+h2{font-size:16px;font-weight:600;letter-spacing:-.01em;margin-bottom:2px}
+.hint{font-size:13px;color:var(--mute);margin-bottom:18px}
+#chart{position:relative}
+#chart svg{width:100%;height:auto;display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:12px;white-space:nowrap;transform:translate(-50%,-125%);opacity:0;transition:opacity .12s;box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+.tip b{display:block;font-size:15px}
+
+.donut{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donut svg{width:148px;height:148px;flex:none}
+.dl{flex:1;min-width:140px;display:grid;gap:12px}
+.dl div{display:flex;align-items:center;gap:10px;font-size:14px}
+.dl div:before{content:"";width:10px;height:10px;border-radius:4px;background:var(--c)}
+.dl b{margin-left:auto}
+.split{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:3px;margin:6px 0 14px}
+.split i{display:block;height:100%;border-radius:99px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:6px}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c)}
+
+.pages li{list-style:none;display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.pages li:first-child{border-top:0;padding-top:0}
+.pages li[data-i]{margin:0 -12px;padding:11px 12px;border-radius:12px;border-top:0;transition:.15s}
+.pages li[data-i]:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.pages .n{font-weight:500;display:flex;align-items:center;gap:8px}
+.pages .m{color:var(--mute);font-size:13px;text-align:right}
+.bar{grid-column:1/-1;height:6px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,transparent),var(--c))}
+.tag{font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+
+.tools{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 14px;width:260px;max-width:100%}
+.chips{display:flex;gap:6px}
+.chip{font:inherit;font-size:13px;font-weight:500;color:var(--mute);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer;transition:.15s}
+.chip[aria-pressed=true]{color:#1a1405;background:var(--gold);border-color:var(--gold)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:660px}
+th{font-size:12.5px;font-weight:500;color:var(--faint);text-align:left;padding:12px 24px;cursor:pointer;white-space:nowrap;user-select:none}
+th.r,td.r{text-align:right}
+td{padding:13px 24px;border-top:1px solid var(--line);color:var(--mute);font-size:14px;white-space:nowrap}
+tbody tr{cursor:pointer;transition:background .15s}
+tbody tr:hover{background:color-mix(in srgb,var(--gold) 7%,transparent)}
+.who{display:flex;align-items:center;gap:12px;color:var(--text);font-weight:600}
+.who.anon{color:var(--faint);font-weight:400;font-style:italic}
+.av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#10131b;
+  background:linear-gradient(135deg,var(--h),color-mix(in srgb,var(--h) 55%,#fff));box-shadow:0 0 0 3px color-mix(in srgb,var(--h) 22%,transparent)}
+.anon .av{background:var(--line);color:var(--faint);box-shadow:none}
+.who.big{font-size:22px;letter-spacing:-.02em}
+.who.big .av{width:48px;height:48px;font-size:16px}
+td.num{color:var(--text);font-weight:500}
+.empty{padding:44px;text-align:center;color:var(--mute)}
+
+.back{font:inherit;font-size:14px;font-weight:500;color:var(--gold);background:none;border:0;cursor:pointer;margin-bottom:16px;padding:0}
+.day{padding:22px 24px;margin-bottom:16px}
+.dh{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.dh b{font-weight:600;font-size:16px}.dh span{color:var(--mute);font-size:13px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row .tag{min-width:66px;text-align:center}
+.row .t{margin-left:auto;color:var(--text);font-size:14px;font-weight:500}
+.row em{font-style:normal;color:var(--faint);font-size:13px}
+.foot{color:var(--faint);font-size:12.5px;text-align:center;margin-top:32px;max-width:520px;margin-inline:auto}
+
+@media (max-width:760px){
+  .band{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr!important}.stat b{font-size:28px}h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Visiting records</h1>
+      <div class="sub"><span class="dot"></span><span id="updated">Loading visitor data…</span></div>
+    </div>
+    <nav role="tablist" aria-label="Views">
+      <button role="tab" id="t-overview" aria-selected="true">Overview</button>
+      <button role="tab" id="t-people" aria-selected="false">People</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <p class="foot">Private page, protected by a token. Only people who completed the name screen are counted. The app records which pages they read and how long they stayed.</p>
+</div>
+
+<script>
+/* Data is fetched live from the same token-protected endpoint (fmt=json):
+   {app, updated, daily[30 oldest-first], today{pages,secs}, totalSecs,
+    pages[{name,section,views,secs}], people[{name,first,last,opens,pages,secs,app,days[]}]}  */
+
+const C={study:'var(--study)',lm:'var(--lm)',other:'var(--other)'},L={study:'Study',lm:'Life & Ministry',other:'Other'};
+const $=s=>document.querySelector(s),app=$('#app');
+const dur=s=>s<60?s+'s':s<3600?Math.floor(s/60)+'m '+(s%60)+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function ago(t){const m=(Date.now()-t)/6e4,d=new Date(t),n=new Date();
+  if(m<1)return'Just now';if(m<60)return Math.round(m)+' min ago';
+  if(d.toDateString()===n.toDateString())return'Today, '+clock(t);
+  const days=Math.round((n.setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);
+  return days===1?'Yesterday':days<7?days+' days ago':d.toLocaleDateString([],{day:'numeric',month:'short'})}
+const live=p=>Date.now()-p.last<9e5;
+const hue=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return`hsl(${h} 70% 72%)`};
+const who=p=>p.name?`<div class="who"><span class="av" style="--h:${hue(p.name)}">${esc(p.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>${esc(p.name)}</div>`
+  :`<div class="who anon"><span class="av">?</span>Anonymous</div>`;
+const tag=s=>`<span class="tag" style="--c:${C[s]}">${s==='lm'?'L&amp;M':L[s]}</span>`;
+
+let DATA=null;
+
+function chart(){
+  const d=DATA.daily,W=620,H=190,p=6,max=Math.max(...d,1)*1.15,
+    x=i=>p+i*(W-2*p)/(d.length-1),y=v=>H-p-v/max*(H-2*p-14);
+  const line=d.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const grid=[0,.5,1].map(f=>`<line x1="0" x2="${W}" y1="${y(max/1.15*f)}" y2="${y(max/1.15*f)}" stroke="var(--line)"/>`).join('');
+  const lbl=i=>{const t=new Date(Date.now()-(d.length-1-i)*864e5);return t.toLocaleDateString([],{day:'numeric',month:'short'})};
+  return `<div id="chart"><svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Page views over the last 30 days">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--gold)" stop-opacity=".4"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${line}L${x(d.length-1)},${H}L${x(0)},${H}Z" fill="url(#g)"/>
+    <path d="${line}" fill="none" stroke="var(--gold)" stroke-width="3" style="filter:drop-shadow(0 4px 8px rgba(240,200,99,.45))" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(d.length-1)}" cy="${y(d[d.length-1])}" r="5" fill="var(--bg)" stroke="var(--gold)" stroke-width="3"/>
+    <text x="0" y="${H+16}" font-size="11" fill="var(--faint)">${lbl(0)}</text>
+    <text x="${W}" y="${H+16}" font-size="11" fill="var(--faint)" text-anchor="end">Today</text>
+    <rect id="hit" width="${W}" height="${H}" fill="transparent"/></svg><div class="tip" id="tip"></div></div>`;
+}
+function wireChart(){
+  const h=$('#hit');if(!h)return;const d=DATA.daily,tip=$('#tip'),box=$('#chart');
+  const move=e=>{const r=h.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),i=Math.round(f*(d.length-1));
+    const W=620,H=190,max=Math.max(...d,1)*1.15,px=(6+i*(W-12)/(d.length-1))/W*r.width,
+      py=(H-6-d[i]/max*(H-12-14))/(H+20)*box.getBoundingClientRect().height;
+    tip.innerHTML=`<b>${d[i]} page views</b>${new Date(Date.now()-(d.length-1-i)*864e5).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}`;
+    tip.style.left=px+'px';tip.style.top=py+'px';tip.style.opacity=1};
+  h.addEventListener('pointermove',move);h.addEventListener('pointerleave',()=>tip.style.opacity=0);
+}
+
+function spark(a,c){const W=200,H=30,m=Math.max(...a,1),pts=a.map((v,i)=>[i*W/(a.length-1),H-2-v/m*(H-6)]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L${W},${H}L0,${H}Z" fill="${c}" opacity=".14"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>`}
+function donut(by,tot){const R=56,Cc=2*Math.PI*R;let off=0;
+  const arcs=Object.keys(by).filter(k=>by[k]).map(k=>{const f=by[k]/tot,len=Math.max(f*Cc-4,1),o=off;off+=f*Cc;
+    return `<circle cx="74" cy="74" r="${R}" fill="none" stroke="${C[k]}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${len} ${Cc}" stroke-dashoffset="${-o}" transform="rotate(-90 74 74)"/>`}).join('');
+  return `<svg viewBox="0 0 148 148" role="img" aria-label="Reading time by section"><circle cx="74" cy="74" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>${arcs}
+  <text x="74" y="72" text-anchor="middle" font-size="22" font-weight="700" fill="var(--text)">${dur(tot)}</text><text x="74" y="90" text-anchor="middle" font-size="11" fill="var(--mute)">read</text></svg>`}
+function overview(){
+  const P=DATA.people,named=P.filter(p=>p.name),nowN=P.filter(live).length;
+  const tot=DATA.pages.reduce((a,p)=>a+p.secs,0)||1,by={study:0,lm:0,other:0};
+  DATA.pages.forEach(p=>by[p.section]+=p.secs);
+  const maxV=Math.max(...DATA.pages.map(p=>p.views));
+  const week=DATA.daily.slice(-7).reduce((a,b)=>a+b,0);
+  const recent=[...P].sort((a,b)=>b.last-a.last).slice(0,5);
+  app.innerHTML=`
+  <section class="panel band">
+    <div class="stat"><b>${DATA.today.pages}</b><span>Pages today</span>${spark(DATA.daily.slice(-14),"var(--gold)")}</div>
+    <div class="stat"><b>${dur(DATA.today.secs)}</b><span>Time today</span></div>
+    <div class="stat"><b>${named.length}</b><span>People${nowN?`<i>${nowN} active now</i>`:''}</span></div>
+    <div class="stat"><b>${week}</b><span>Pages this week</span>${spark(DATA.daily.slice(-7),"var(--lm)")}</div>
+  </section>
+  <div class="grid">
+    <section class="panel card"><h2>Page views</h2><p class="hint">Last 30 days. Hover to see a day.</p>${chart()}</section>
+    <section class="panel card"><h2>Where time goes</h2><p class="hint">Share of reading time by section.</p>
+      <div class="donut">${donut(by,tot)}<div class="dl">${Object.keys(by).map(k=>`<div style="--c:${C[k]}">${L[k]}<b>${Math.round(by[k]/tot*100)}%</b></div>`).join('')}</div></div></section>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <section class="panel card"><h2>Most visited pages</h2><p class="hint">Views and time spent.</p>
+      <ul class="pages" style="padding:0">${DATA.pages.map(p=>`<li><span class="n">${esc(p.name)} ${p.section!=='other'?tag(p.section):''}</span>
+        <span class="m"><b style="color:var(--text)">${p.views}</b> views · ${dur(p.secs)}</span>
+        <div class="bar" style="--c:${C[p.section]==='var(--other)'?'var(--gold)':C[p.section]}"><i style="width:${p.views/maxV*100}%"></i></div></li>`).join('')}</ul></section>
+    <section class="panel card"><h2>Recent visitors</h2><p class="hint">Select a person for their full record.</p>
+      <ul class="pages" style="padding:0">${recent.map(p=>`<li style="cursor:pointer" data-i="${P.indexOf(p)}">
+        <span class="n">${who(p)}</span><span class="m">${live(p)?'<span style="color:var(--live)">Active now</span>':ago(p.last)}</span></li>`).join('')}</ul></section>
+  </div>`;
+  wireChart();
+  app.querySelectorAll('li[data-i]').forEach(li=>li.onclick=()=>go('#person-'+li.dataset.i));
+}
+
+let sort={k:'last',dir:-1},filter='all',q='';
+function people(){
+  app.innerHTML=`<section class="panel">
+    <div class="tools"><input class="search" id="q" type="search" placeholder="Search by name" aria-label="Search people" value="${esc(q)}">
+      <div class="chips">${[['all','Everyone'],['named','Named'],['anon','Anonymous']].map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${t}</button>`).join('')}</div></div>
+    <div class="scroll"><table><thead><tr>
+      ${[['name','Person'],['first','First seen'],['last','Last seen'],['opens','Opens','r'],['pages','Pages','r'],['secs','Time','r']].map(([k,t,r])=>`<th class="${r||''}" data-k="${k}">${t}${sort.k===k?(sort.dir>0?' ↑':' ↓'):''}</th>`).join('')}
+    </tr></thead><tbody id="tb"></tbody></table></div></section>`;
+  const draw=()=>{
+    let r=DATA.people.map((p,i)=>({...p,i})).filter(p=>filter==='all'||(filter==='named')===!!p.name)
+      .filter(p=>!q||(p.name||'anonymous').toLowerCase().includes(q.toLowerCase()));
+    r.sort((a,b)=>{const A=a[sort.k]??'',B=b[sort.k]??'';return(A>B?1:A<B?-1:0)*sort.dir});
+    $('#tb').innerHTML=r.length?r.map(p=>`<tr tabindex="0" data-i="${p.i}"><td>${who(p)}</td><td>${ago(p.first)}</td>
+      <td>${live(p)?'<span style="color:var(--live)">● Active now</span>':ago(p.last)}</td>
+      <td class="r num">${p.opens}</td><td class="r num">${p.name?p.pages:'–'}</td><td class="r num">${p.name?dur(p.secs):'–'}</td></tr>`).join('')
+      :`<tr><td colspan="6" class="empty">No one matches that search.</td></tr>`;
+    document.querySelectorAll('#tb tr[data-i]').forEach(tr=>{tr.onclick=()=>go('#person-'+tr.dataset.i);
+      tr.onkeydown=e=>e.key==='Enter'&&tr.click()})};
+  draw();
+  $('#q').oninput=e=>{q=e.target.value;draw()};
+  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;people()});
+  app.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sort={k,dir:sort.k===k?-sort.dir:(k==='name'?1:-1)};people()});
+}
+
+function person(i){
+  const p=DATA.people[i];if(!p){go('#people');return}
+  const days=p.days||[];
+  app.innerHTML=`<button class="back" id="bk">← All people</button>
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">${who(p).replace('class="who','class="who big')}</div>
+  <p class="sub" style="margin:-8px 0 18px">First seen ${ago(p.first)}. Last seen ${ago(p.last)}${p.app?'. App '+esc(p.app):''}</p>
+  <section class="panel band">
+    <div class="stat"><b>${p.opens}</b><span>Opens</span></div><div class="stat"><b>${p.pages}</b><span>Pages</span></div>
+    <div class="stat"><b>${dur(p.secs)}</b><span>Total time</span></div><div class="stat"><b>${days.length||1}</b><span>Active days</span></div>
+  </section>
+  ${days.length?days.map(d=>{const v=d.views.reduce((a,x)=>a+x.count,0),s=d.views.reduce((a,x)=>a+x.secs,0),by={study:0,lm:0,other:0};
+    d.views.forEach(x=>by[x.section]+=x.secs);
+    return `<section class="panel day"><div class="dh"><b>${esc(d.date)}</b><span>${v} page views · ${dur(s)}</span></div>
+    <div class="split">${Object.keys(by).map(k=>`<i style="flex:${by[k]||.001};background:${C[k]}"></i>`).join('')}</div>
+    ${d.views.map(x=>`<div class="row">${tag(x.section)}<span>${esc(x.page)} <em>×${x.count}</em></span><span class="t">${dur(x.secs)}</span></div>`).join('')}</section>`}).join('')
+   :`<section class="panel empty">${p.name?'No page-level detail has been recorded for this person yet.':'This visitor never completed the name screen, so only opens are counted.'}</section>`}`;
+  $('#bk').onclick=()=>go('#people');
+}
+
+function go(h){location.hash=h}
+function route(){
+  if(!DATA)return;
+  const h=location.hash||'#overview',isP=h.startsWith('#person-');
+  $('#t-overview').setAttribute('aria-selected',h==='#overview');
+  $('#t-people').setAttribute('aria-selected',h==='#people'||isP);
+  window.scrollTo(0,0);
+  isP?person(+h.slice(8)):h==='#people'?people():overview();
+}
+$('#t-overview').onclick=()=>go('#overview');$('#t-people').onclick=()=>go('#people');
+addEventListener('hashchange',route);
+
+async function load(){
+  try{
+    const r=await fetch('?token=__TOKEN__&fmt=json',{cache:'no-store'});
+    if(!r.ok)throw 0;
+    DATA=await r.json();
+    $('#updated').textContent=`${DATA.app}. Updated ${clock(DATA.updated)}`;
+    route();
+  }catch(e){
+    app.innerHTML='<section class="panel empty">Couldn\'t load visitor data. <button class="chip" style="margin-left:8px" onclick="location.reload()">Try again</button></section>';
+    $('#updated').textContent='Connection problem';
+  }
+}
+setInterval(()=>{if(!DATA)return;load().then(()=>{if(location.hash===''||location.hash==='#overview')route()})},60000);
+app.innerHTML='<section class="panel empty">Loading visitor data…</section>';
+load();
+</script>
+</body>
+</html>

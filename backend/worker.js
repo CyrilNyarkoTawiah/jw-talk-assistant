@@ -22,12 +22,16 @@
  *   POST /ai            — AI bridge (endpoint mode; body {system, user})
  *   POST /track         — enter beacon {id, name, page, v, vid, s} — s=1 marks a new session
  *                         close beacon {vid, secs} — dwell time for that page-view
- *                         beacons without a name are ignored (named users only)
- *   GET  /stats?token=…           — overview dashboard
- *   GET  /stats?token=…&user=<id> — one person: every day, every page, time spent
- *   GET  /stats?token=…&day=<date>— one day: everyone who was on, pages, time
- *   add &fmt=json for machine output of the overview
+ *                         beacons without a name or from versions older than the
+ *                         rehaul (MIN_TRACK_VERSION) are ignored entirely
+ *   GET  /stats?token=…           — visiting records (the redesigned dashboard)
+ *   GET  /stats?token=…&fmt=json  — the dashboard's data feed:
+ *                                   {app, updated, daily[30], today{pages,secs},
+ *                                    totalSecs, pages[], people[{name,first,last,
+ *                                    opens,pages,secs,app,days[]}]}
  */
+
+import DASHBOARD_HTML from './stats.html';
 
 export default {
   async fetch(request, env) {
@@ -116,60 +120,124 @@ async function track(request, env) {
   return new Response(null, { status: 204 });
 }
 
-/* ---------- stats / dashboard ---------- */
+/* ---------- visiting records (redesigned dashboard) ---------- */
 
-const PAGE_LABELS = {
-  '/': ['Home', 'home'],
-  '/life-and-ministry': ['Life & Ministry', 'lm'],
-  '/watchtower': ['Watchtower Study', 'study'],
-  '/bible-study': ['Bible', 'bible'],
-  '/talk': ['Talk Assistant', 'talk'],
-  '/meeting-notes': ['Meeting notes', 'prep'],
-  '/research': ['Research', 'other'],
-  '/more': ['More', 'other'],
-  '/settings': ['Settings', 'other'],
-  '/discover': ["What's New", 'news'],
+// The dashboard speaks THREE sections only: study / lm / other.
+const FRIENDLY = {
+  '/': 'Home',
+  '/life-and-ministry': 'Life & Ministry',
+  '/watchtower': 'Watchtower Study',
+  '/bible-study': 'Bible',
+  '/talk': 'Talk Assistant',
+  '/talk-assistant': 'Talk Assistant',
+  '/library': 'Library',
+  '/meetings': 'Meetings',
+  '/meeting-notes': 'Meeting notes',
+  '/research': 'Research',
+  '/more': 'More',
+  '/settings': 'Settings',
+  '/discover': "What's New",
 };
 
-function pageLabel(p) {
+function pageName(p) {
   const path = String(p ?? '').replace(/\/$/, '');
-  const hit = PAGE_LABELS[path];
-  return hit ? hit[0] : ((path.startsWith('/') ? path.slice(1) : path) || 'Home');
+  return FRIENDLY[path] || (path.startsWith('/') ? path.slice(1) : path) || 'Home';
 }
 
-function pageCat(p) {
+function sectionOf(p) {
   const path = String(p ?? '').replace(/\/$/, '');
-  const hit = PAGE_LABELS[path];
-  return hit ? hit[1] : 'other';
-}
-
-const CAT_LABELS = { lm: 'L&M', study: 'Study', bible: 'Bible', talk: 'Talk', home: 'Home', prep: 'Prep', news: 'News', other: 'Other' };
-
-function fmtSecs(n) {
-  const s = Number(n) || 0;
-  if (s <= 0) return '—';
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return s % 60 ? `${m}m ${s % 60}s` : `${m}m`;
-  const h = Math.floor(m / 60);
-  return `${h}h ${m % 60}m`;
-}
-
-function humanTime(iso, now) {
-  const d = new Date(iso);
-  if (isNaN(d)) return '—';
-  const days = Math.floor((now - d) / 86400000);
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  if (days <= 0) return `Today ${time}`;
-  if (days === 1) return `Yesterday ${time}`;
-  if (days < 7) return `${days} days ago`;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return path === '/watchtower' ? 'study' : path === '/life-and-ministry' ? 'lm' : 'other';
 }
 
 function dayLabel(day) {
   const d = new Date(`${day}T12:00:00Z`);
-  if (isNaN(d)) return esc(day);
+  if (isNaN(d)) return day;
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+async function allRows(db, query, ...binds) {
+  try {
+    const r = await db.prepare(query).bind(...binds).all();
+    return r.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
+async function buildFeed(db) {
+  const [dayRows, pageRows, userRows, pvRows] = await Promise.all([
+    allRows(db, `SELECT day, COUNT(*) AS n, COALESCE(SUM(secs),0) AS secs FROM page_visits GROUP BY day`),
+    allRows(db, `SELECT page, COUNT(*) AS views, COALESCE(SUM(secs),0) AS secs FROM page_visits GROUP BY page ORDER BY views DESC LIMIT 10`),
+    allRows(db, `SELECT id, name, first_seen, last_seen, opens, last_version FROM users ORDER BY last_seen DESC LIMIT 200`),
+    allRows(db, `SELECT user_id, day, page, COUNT(*) AS count, COALESCE(SUM(secs),0) AS secs
+                 FROM page_visits GROUP BY user_id, day, page ORDER BY day DESC LIMIT 3000`),
+  ]);
+
+  // daily: page views per day, last 30 days, oldest first, zero-filled
+  const byDay = new Map(dayRows.map((r) => [r.day, r]));
+  const daily = [];
+  let today = null;
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    const hit = byDay.get(d);
+    daily.push(hit ? hit.n : 0);
+    if (i === 0) today = { pages: hit ? hit.n : 0, secs: hit ? Number(hit.secs) : 0 };
+  }
+  const totalSecs = dayRows.reduce((a, r) => a + Number(r.secs || 0), 0);
+
+  const pages = pageRows.map((r) => ({
+    name: pageName(r.page),
+    section: sectionOf(r.page),
+    views: Number(r.views),
+    secs: Number(r.secs),
+  }));
+
+  const perUser = new Map();
+  for (const r of pvRows) {
+    if (!perUser.has(r.user_id)) perUser.set(r.user_id, []);
+    perUser.get(r.user_id).push(r);
+  }
+
+  const people = userRows.map((u) => {
+    const mine = perUser.get(u.id) || [];
+    const dayMap = new Map();
+    let pCount = 0, pSecs = 0;
+    for (const r of mine) {
+      pCount += Number(r.count);
+      pSecs += Number(r.secs);
+      if (!dayMap.has(r.day)) dayMap.set(r.day, []);
+      dayMap.get(r.day).push({
+        page: pageName(r.page),
+        section: sectionOf(r.page),
+        count: Number(r.count),
+        secs: Number(r.secs),
+      });
+    }
+    const days = [...dayMap.keys()].sort().reverse().slice(0, 30).map((day) => ({
+      date: dayLabel(day),
+      views: dayMap.get(day),
+    }));
+    return {
+      name: u.name || null,
+      first: Date.parse(u.first_seen) || 0,
+      last: Date.parse(u.last_seen) || 0,
+      opens: Number(u.opens) || 0,
+      pages: pCount,
+      secs: pSecs,
+      app: u.last_version || null,
+      days,
+    };
+  });
+
+  return {
+    app: 'JW Study Assistant',
+    updated: Date.now(),
+    daily,
+    today,
+    totalSecs,
+    pages,
+    people,
+  };
 }
 
 async function stats(url, request, env) {
@@ -179,264 +247,20 @@ async function stats(url, request, env) {
   if (url.searchParams.get('token') !== token) return new Response('Unauthorized', { status: 401 });
 
   await ensureSchema(env.DB);
-  const safe = async (q) => {
-    try { const r = await env.DB.prepare(q).all(); return r.results ?? []; } catch { return []; }
-  };
-  const userId = (url.searchParams.get('user') || '').slice(0, 64);
-  const day = (url.searchParams.get('day') || '').slice(0, 10);
 
-  const accept = request?.headers?.get('accept') ?? '';
-  const wantsJson = url.searchParams.get('fmt') === 'json' || !accept.includes('text/html');
-
-  if (userId) {
-    const user = await env.DB.prepare(`SELECT id, name, first_seen, last_seen, opens, last_version FROM users WHERE id = ?1`)
-      .bind(userId).first().catch(() => null);
-    if (!user) return cors(new Response('Unknown user', { status: 404 }));
-    const perDay = await safe(`SELECT day, COUNT(*) AS views, SUM(secs) AS secs FROM page_visits
-                    WHERE user_id = '${userId}' GROUP BY day ORDER BY day DESC LIMIT 60`);
-    const perDayPage = await safe(`SELECT day, page, COUNT(*) AS views, SUM(secs) AS secs FROM page_visits
-                    WHERE user_id = '${userId}' GROUP BY day, page ORDER BY day DESC, secs DESC LIMIT 400`);
-    if (wantsJson) return cors(jsonRes({ user, perDay, perDayPage }));
-    TOKEN_Q = token; return cors(new Response(userDetailHtml(user, perDay, perDayPage), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  if (url.searchParams.get('fmt') === 'json') {
+    return cors(jsonRes(await buildFeed(env.DB)));
   }
-
-  if (day) {
-    const rows = await safe(`SELECT pv.user_id AS id, u.name, COUNT(*) AS views, SUM(pv.secs) AS secs
-                    FROM page_visits pv LEFT JOIN users u ON u.id = pv.user_id
-                    WHERE pv.day = '${day}' GROUP BY pv.user_id ORDER BY secs DESC LIMIT 200`);
-    const perDayPage = await safe(`SELECT user_id, page, COUNT(*) AS views, SUM(secs) AS secs FROM page_visits
-                    WHERE day = '${day}' GROUP BY user_id, page ORDER BY secs DESC LIMIT 400`);
-    if (wantsJson) return cors(jsonRes({ day, rows, perDayPage }));
-    TOKEN_Q = token; return cors(new Response(dayViewHtml(day, rows, perDayPage), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-  }
-
-  const totalsRow = await env.DB
-    .prepare(`SELECT COUNT(*) AS n FROM users`)
-    .first().catch(() => null);
-  const data = {
-    generatedAt: new Date().toISOString(),
-    people: totalsRow?.n ?? 0,
-    last30Days: await safe(`SELECT day, COUNT(*) AS n, SUM(secs) AS secs FROM page_visits GROUP BY day ORDER BY day DESC LIMIT 30`),
-    topPages: await safe(`SELECT page, COUNT(*) AS n, SUM(secs) AS secs FROM page_visits GROUP BY page ORDER BY n DESC LIMIT 10`),
-    users: await safe(`SELECT id, name, first_seen, last_seen, opens, last_version,
-              (SELECT COUNT(*) FROM page_visits pv WHERE pv.user_id = users.id) AS views,
-              (SELECT COALESCE(SUM(secs),0) FROM page_visits pv WHERE pv.user_id = users.id) AS secs
-              FROM users ORDER BY last_seen DESC LIMIT 100`),
-  };
-  if (wantsJson) return cors(jsonRes(data));
-  TOKEN_Q = token; return cors(new Response(dashboardHtml(data), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  // the dashboard shell; the token rides inside so its fetches stay authorised.
+  // no-store: it is a live dashboard and the HTML carries the token.
+  const html = DASHBOARD_HTML.split('__TOKEN__').join(encodeURIComponent(token));
+  return cors(new Response(html, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  }));
 }
 
 function jsonRes(obj) {
   return new Response(JSON.stringify(obj, null, 2), { headers: { 'Content-Type': 'application/json' } });
-}
-
-/* ---------- dashboard (private HTML views) ---------- */
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>\"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
-}
-
-const CSS = `
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; margin: 0; }
-  body { background: #0d1017; color: #e8e6e1; font: 15px/1.5 -apple-system, 'Segoe UI', Roboto, sans-serif;
-         padding: 20px 14px 48px; max-width: 640px; margin: 0 auto; }
-  h1 { font-size: 20px; letter-spacing: .3px; }
-  h1 a { color: inherit; text-decoration: none; }
-  .sub { color: #8a90a0; font-size: 12.5px; margin: 2px 0 18px; }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
-  .tile { background: #161b26; border: 1px solid #232a38; border-radius: 14px; padding: 12px 10px; text-align: center; }
-  .tile b { display: block; font-size: 21px; font-weight: 700; color: #e8c766; }
-  .tile span { font-size: 10.5px; color: #8a90a0; text-transform: uppercase; letter-spacing: .5px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8a90a0; margin: 22px 0 10px; }
-  .card { background: #161b26; border: 1px solid #232a38; border-radius: 14px; padding: 14px; }
-  .chart { display: flex; align-items: flex-end; gap: 4px; height: 110px; }
-  .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-  .bar { width: 100%; background: linear-gradient(180deg, #e8c766, #b28e2e); border-radius: 4px 4px 2px 2px; }
-  .lbl { font-size: 8.5px; color: #666d80; white-space: nowrap; }
-  .prow { display: grid; grid-template-columns: 128px 1fr 44px; align-items: center; gap: 10px; padding: 7px 0; }
-  .prow + .prow { border-top: 1px solid #202634; }
-  .pname { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pbar { height: 8px; background: #202634; border-radius: 99px; overflow: hidden; }
-  .pbar > div { height: 100%; background: #e8c766; border-radius: 99px; }
-  .pn { text-align: right; color: #b9bfcf; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .psecs { text-align: right; color: #8a90a0; font-size: 11.5px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th { text-align: left; color: #8a90a0; font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px;
-       padding: 4px 6px; border-bottom: 1px solid #232a38; }
-  td { padding: 8px 6px; border-bottom: 1px solid #1c222e; }
-  .vname { font-weight: 600; }
-  .vname a { color: inherit; text-decoration: none; }
-  .vname a:active { color: #e8c766; }
-  .vnum, .vsecs { text-align: right; font-variant-numeric: tabular-nums; }
-  .vver { font-size: 11px; color: #7d8595; font-variant-numeric: tabular-nums; }
-  .empty { color: #6d7484; font-style: italic; padding: 8px 2px; }
-  .foot { margin-top: 26px; color: #565d6d; font-size: 11.5px; text-align: center; }
-  .cat { display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
-         border-radius: 99px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }
-  .cat.lm { background: rgba(232,199,102,.15); color: #e8c766; }
-  .cat.study { background: rgba(110,170,255,.16); color: #8db8ff; }
-  .cat.bible { background: rgba(140,220,160,.15); color: #8cdca0; }
-  .cat.talk { background: rgba(240,150,190,.15); color: #f096be; }
-  .cat.home { background: rgba(255,255,255,.08); color: #aeb4c4; }
-  .cat.news, .cat.prep, .cat.other { background: rgba(255,255,255,.08); color: #aeb4c4; }
-  .dayhead { display: flex; align-items: baseline; gap: 10px; padding: 10px 2px 6px; border-bottom: 1px solid #232a38; }
-  .dayhead b { font-size: 14px; }
-  .dayhead span { color: #8a90a0; font-size: 12px; margin-left: auto; }
-  .daypages { padding: 8px 2px; }
-  .daypage { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 13px; }
-  .daypage .t { margin-left: auto; color: #8a90a0; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .back { display: inline-block; margin-bottom: 10px; color: #e8c766; font-size: 13px; text-decoration: none; }
-  .split { height: 6px; border-radius: 99px; overflow: hidden; display: flex; margin-top: 6px; background: #202634; }
-  .split .s-lm { background: #e8c766; }
-  .split .s-study { background: #6eaaff; }
-`;
-
-function shell(title, inner) {
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} — JW Study Assistant</title>
-<style>${CSS}</style></head><body>
-${inner}
-<p class="foot">Private page — token-protected. Only people who completed the name screen are counted; the app records which pages they read and how long they stayed.</p>
-</body></html>`;
-}
-
-function dashboardHtml(data) {
-  const now = Date.now();
-  const byDayAsc = [...data.last30Days].reverse();
-  const maxDay = Math.max(1, ...byDayAsc.map((d) => d.n));
-  const maxPage = Math.max(1, ...data.topPages.map((p) => p.n));
-  const today = new Date().toISOString().slice(0, 10);
-  const viewsToday = (data.last30Days.find((d) => d.day === today) ?? { n: 0 }).n;
-  const secsToday = Number((data.last30Days.find((d) => d.day === today) ?? { secs: 0 }).secs || 0);
-  const totalSecs = data.users.reduce((a, u) => a + (Number(u.secs) || 0), 0);
-
-  const dayBars = byDayAsc.length
-    ? byDayAsc.map((d) => `
-        <div class="col" title="${esc(d.day)}: ${d.n} page view${d.n === 1 ? '' : 's'}">
-          <div class="bar" style="height:${Math.max(6, Math.round((d.n / maxDay) * 100))}%"></div>
-          <span class="lbl">${esc(d.day.slice(8, 10))}/${esc(d.day.slice(5, 7))}</span>
-        </div>`).join('')
-    : '<p class="empty">No visits yet — counts appear as soon as someone opens the app.</p>';
-
-  const pageRows = data.topPages.length
-    ? data.topPages.map((p) => `
-        <div class="prow">
-          <span class="pname">${esc(pageLabel(p.page))}</span>
-          <div class="pbar"><div style="width:${Math.round((p.n / maxPage) * 100)}%"></div></div>
-          <span class="pn">${p.n} <span class="psecs">${fmtSecs(p.secs)}</span></span>
-        </div>`).join('')
-    : '<p class="empty">Nothing yet.</p>';
-
-  const vRows = data.users.length
-    ? data.users.map((v) => `
-        <tr>
-          <td class="vname"><a href="?token=${esc(TOKEN_Q)}&user=${esc(v.id)}">${esc(v.name)}</a></td>
-          <td>${esc(humanTime(v.first_seen, now))}</td>
-          <td>${esc(humanTime(v.last_seen, now))}</td>
-          <td class="vnum">${v.opens}</td>
-          <td class="vnum">${v.views}</td>
-          <td class="vsecs">${fmtSecs(v.secs)}</td>
-        </tr>`).join('')
-    : '<tr><td colspan="6" class="empty">No people yet — the app counts someone once they complete the name screen.</td></tr>';
-
-  const inner = `
-<h1>Visiting Records</h1>
-<p class="sub">JW Study Assistant · updated ${esc(humanTime(data.generatedAt, now))}</p>
-
-<div class="tiles">
-  <div class="tile"><b>${data.people}</b><span>People</span></div>
-  <div class="tile"><b>${viewsToday}</b><span>Pages today</span></div>
-  <div class="tile"><b>${fmtSecs(secsToday)}</b><span>Time today</span></div>
-  <div class="tile"><b>${fmtSecs(totalSecs)}</b><span>Time total</span></div>
-</div>
-
-<h2>Page views — last 30 days</h2>
-<div class="card"><div class="chart">${dayBars}</div></div>
-
-<h2>Most-visited pages</h2>
-<div class="card">${pageRows}</div>
-
-<h2>People — tap a name for the full record</h2>
-<div class="card"><table>
-  <tr><th>Person</th><th>First seen</th><th>Last seen</th><th>Opens</th><th>Pages</th><th>Time</th></tr>
-  ${vRows}
-</table></div>`;
-  return shell('Visiting Records', inner);
-}
-
-// the stats token, filled before rendering so drill-down links can carry it
-let TOKEN_Q = '';
-
-function userDetailHtml(user, perDay, perDayPage) {
-  const now = Date.now();
-  const totalSecs = perDay.reduce((a, d) => a + (Number(d.secs) || 0), 0);
-  const totalViews = perDay.reduce((a, d) => a + (Number(d.views) || 0), 0);
-  const daysHtml = perDay.map((d) => {
-    const pages = perDayPage.filter((p) => p.day === d.day);
-    const lmSecs = pages.filter((p) => pageCat(p.page) === 'lm').reduce((a, p) => a + (Number(p.secs) || 0), 0);
-    const studySecs = pages.filter((p) => pageCat(p.page) === 'study').reduce((a, p) => a + (Number(p.secs) || 0), 0);
-    const denom = Math.max(1, lmSecs + studySecs);
-    const split = (lmSecs || studySecs)
-      ? `<div class="split"><div class="s-lm" style="width:${Math.round((lmSecs / denom) * 100)}%"></div><div class="s-study" style="width:${Math.round((studySecs / denom) * 100)}%"></div></div>`
-      : '';
-    const pageRows = pages.map((p) => `
-      <div class="daypage">
-        <span class="cat ${esc(pageCat(p.page))}">${esc(CAT_LABELS[pageCat(p.page)] || 'Other')}</span>
-        <span>${esc(pageLabel(p.page))}${p.views > 1 ? ` ×${p.views}` : ''}</span>
-        <span class="t">${fmtSecs(p.secs)}</span>
-      </div>`).join('');
-    return `
-      <div class="dayhead"><b>${dayLabel(d.day)}</b><span>${d.views} page view${d.views === 1 ? '' : 's'} · ${fmtSecs(d.secs)}</span></div>
-      <div class="daypages">${pageRows}${split}</div>`;
-  }).join('') || '<p class="empty">No page activity yet.</p>';
-
-  const inner = `
-<a class="back" href="?token=${esc(TOKEN_Q)}">← All people</a>
-<h1>${esc(user.name)}</h1>
-<p class="sub">First seen ${esc(humanTime(user.first_seen, now))} · Last seen ${esc(humanTime(user.last_seen, now))} · App ${esc(user.last_version || '—')}</p>
-
-<div class="tiles">
-  <div class="tile"><b>${user.opens}</b><span>Opens</span></div>
-  <div class="tile"><b>${totalViews}</b><span>Pages</span></div>
-  <div class="tile"><b>${fmtSecs(totalSecs)}</b><span>Total time</span></div>
-  <div class="tile"><b>${perDay.length}</b><span>Active days</span></div>
-</div>
-
-<h2>Day by day — pages and time</h2>
-<div class="card">${daysHtml}</div>`;
-  return shell(user.name, inner);
-}
-
-function dayViewHtml(day, rows, perDayPage) {
-  const byUser = {};
-  for (const r of perDayPage) {
-    (byUser[r.user_id] ||= []).push(r);
-  }
-  const userRows = rows.map((r) => {
-    const pages = byUser[r.user_id] || [];
-    const pageRows = pages.map((p) => `
-      <div class="daypage">
-        <span class="cat ${esc(pageCat(p.page))}">${esc(CAT_LABELS[pageCat(p.page)] || 'Other')}</span>
-        <span>${esc(pageLabel(p.page))}${p.views > 1 ? ` ×${p.views}` : ''}</span>
-        <span class="t">${fmtSecs(p.secs)}</span>
-      </div>`).join('');
-    return `
-      <div class="dayhead"><b>${esc(r.name || 'Unnamed')}</b><span>${r.views} page view${r.views === 1 ? '' : 's'} · ${fmtSecs(r.secs)}</span></div>
-      <div class="daypages">${pageRows || '<p class="empty">—</p>'}</div>`;
-  }).join('') || '<p class="empty">Nobody was on that day.</p>';
-
-  const inner = `
-<a class="back" href="?token=${esc(TOKEN_Q)}">← All people</a>
-<h1>${dayLabel(day)}</h1>
-<p class="sub">Everyone who was on the app that day, and what they read.</p>
-<div class="card">${userRows}</div>`;
-  return shell(dayLabel(day), inner);
 }
 
 /* ---------- AI bridge (unchanged) ---------- */

@@ -6,7 +6,7 @@ import {
   Compass, RefreshCw,
 } from 'lucide-react'
 import Home from './pages/Home'
-import { trackPage } from './lib/track'
+import { startPageView } from './lib/track'
 import { APP_VERSION } from './lib/version'
 import LifeAndMinistry from './pages/LifeAndMinistry'
 import WatchtowerStudy from './pages/WatchtowerStudy'
@@ -326,7 +326,7 @@ if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'm
 
 function ScrollKeeper() {
   const location = useLocation()
-  useEffect(() => { trackPage(location.pathname) }, [location.pathname])
+  useEffect(() => { startPageView(location.pathname) }, [location.pathname])
   useEffect(() => {
     const y = SCROLL_REMEMBER.includes(location.pathname) ? (scrollMemory[location.pathname] ?? 0) : 0
     window.scrollTo(0, y)

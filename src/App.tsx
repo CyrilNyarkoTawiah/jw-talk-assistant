@@ -357,6 +357,16 @@ function Page({ children }: { children: React.ReactNode }) {
 }
 
 function AppInner() {
+  // One-time rehaul: every user (old or new) goes back to the beginning screen
+  // and signs in with their full name, so visit records start clean for all.
+  try {
+    if (localStorage.getItem('jwtalk_rehaul_v31') !== '1') {
+      localStorage.removeItem('jwtalk_user')
+      localStorage.removeItem('jwtalk_profile_done')
+      localStorage.removeItem('jwtalk_onboarded')
+      localStorage.setItem('jwtalk_rehaul_v31', '1')
+    }
+  } catch { /* ignore */ }
   const [splash, setSplash] = useState(true)
   const [profileDone, setProfileDone] = useState(() => !!localStorage.getItem('jwtalk_user'))
   const [showOnboard, setShowOnboard] = useState(() => !!localStorage.getItem('jwtalk_profile_done') && !localStorage.getItem('jwtalk_onboarded'))

@@ -1,6 +1,9 @@
 /* Release notes shown in the in-app update dialog — key = APP_VERSION.
    The weekly prep job must add an entry here whenever it bumps the version. */
 export const RELEASE_NOTES: Record<string, string[]> = {
+  '3.2.0': [
+    'Fresh start: everyone signs in once more with their full name — it keeps the visit records accurate from here on',
+  ],
   '3.1.0': [
     'Improvements to how the app counts and remembers your study activity',
   ],

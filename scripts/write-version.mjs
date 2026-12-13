@@ -3,7 +3,7 @@
 // sync the service-worker cache name to the app version.
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const app = readFileSync('src/App.tsx', 'utf8')
+const app = readFileSync('src/lib/version.ts', 'utf8')
 const m = app.match(/APP_VERSION = '([^']+)'/)
 const version = m ? m[1] : '0.0.0'
 

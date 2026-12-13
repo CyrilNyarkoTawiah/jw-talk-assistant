@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import Home from './pages/Home'
 import { trackPage } from './lib/track'
+import { APP_VERSION } from './lib/version'
 import LifeAndMinistry from './pages/LifeAndMinistry'
 import WatchtowerStudy from './pages/WatchtowerStudy'
 import BibleStudy from './pages/BibleStudy'
@@ -20,7 +21,7 @@ import ProfileSetup from './pages/ProfileSetup'
 import { RELEASE_NOTES } from './release-notes'
 
 /* bump this with every release — triggers the in-app update dialog */
-export const APP_VERSION = '3.0.3'
+export { APP_VERSION } from './lib/version'
 
 /* ---------- themes: each family has a light and a dark mode ---------- */
 export const THEMES = [
@@ -369,7 +370,7 @@ function AppInner() {
         }} />
       )}
       {profileDone && showOnboard && <Onboarding onDone={() => { localStorage.setItem('jwtalk_onboarded', '1'); setShowOnboard(false) }} />}
-      <Shell />
+      {profileDone && <Shell />}
     </>
   )
 }

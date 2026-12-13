@@ -9,6 +9,8 @@
  * After deploying backend/worker.js, set TRACK_URL to the /track endpoint and rebuild.
  */
 
+import { APP_VERSION } from './version'
+
 export const TRACK_URL = 'https://jwtalk-worker.cyrilnt.workers.dev/track'
 
 const ID_KEY = 'jwtalk_visitor_id'
@@ -31,6 +33,7 @@ export function trackPage(page: string) {
       id: visitorId(),
       name: (localStorage.getItem('jwtalk_user') || '').slice(0, 40),
       page: page.slice(0, 120),
+      v: APP_VERSION,
     })
     // text/plain is CORS-safelisted: no preflight, so the beacon survives page
     // reloads (an application/json blob would preflight and get aborted)

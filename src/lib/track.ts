@@ -59,6 +59,7 @@ export function startPageView(page: string) {
     closePageView()
     const vid = (crypto.randomUUID?.() ?? `pv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`).slice(0, 40)
     current = { vid, page: page.slice(0, 120), start: Date.now() }
+    const sessionStart = isSessionStart() // read BEFORE marking active
     markActive()
     send({
       id: visitorId(),
@@ -66,7 +67,7 @@ export function startPageView(page: string) {
       page: current.page,
       v: APP_VERSION,
       vid,
-      s: isSessionStart() ? 1 : 0,
+      s: sessionStart ? 1 : 0,
     })
   } catch { /* never break the app */ }
 }

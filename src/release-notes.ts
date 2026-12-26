@@ -1,6 +1,9 @@
 /* Release notes shown in the in-app update dialog — key = APP_VERSION.
    The weekly prep job must add an entry here whenever it bumps the version. */
 export const RELEASE_NOTES: Record<string, string[]> = {
+  '3.4.0': [
+    'Now in Twi too — tap the language button on Home to switch',
+  ],
   '3.3.0': [
     'The week of December 28 is now fully prepared — both languages',
   ],

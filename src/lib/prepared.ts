@@ -22,7 +22,7 @@ export interface PreparedLMItem {
 }
 export interface Prepared {
   weekStart: string
-  lang?: 'en' | 'fr'
+  lang?: 'en' | 'fr' | 'tw'
   lm: { cite: string; sourceUrl: string; items: PreparedLMItem[] }
   wt: { cite: string; sourceUrl: string; article: string; items: PreparedWTItem[]; recap: { q: string; comment: string }[] }
   daily?: { date: string; weekday: string; scripture?: string; ref?: string; comment?: string }[]
@@ -32,7 +32,7 @@ export function preparedFor(weekStart: string, lang: AppLang = getLang()): Prepa
   for (const path of Object.keys(files)) {
     const data = files[path].default
     if (data.weekStart !== weekStart) continue
-    if (((data as any).lang === 'fr' ? 'fr' : 'en') === lang) return data
+    if (((data as any).lang ?? 'en') === lang) return data
   }
   return null
 }

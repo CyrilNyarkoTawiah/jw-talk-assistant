@@ -37,9 +37,9 @@ function AnswerBody({ text }: { text: string }) {
   return (
     <p style={{ whiteSpace: 'pre-wrap', fontSize: 14, marginTop: 8 }}>
       {text.split('\n').map((line, i) => {
-        const m = line.match(/^(.+?)\((Publisher|Proclamateur|Householder|Interlocutrice|Interlocuteur)\):(\s?.*)$/)
+        const m = line.match(/^(.+?)\((Publisher|Proclamateur|Householder|Interlocutrice|Interlocuteur|Somfo|Asuafo)\):(\s?.*)$/)
         if (!m) return <span key={i}>{line + '\n'}</span>
-        const isPub = m[2] === 'Publisher' || m[2] === 'Proclamateur'
+        const isPub = m[2] === 'Publisher' || m[2] === 'Proclamateur' || m[2] === 'Somfo'
         return (
           <span key={i} className={'dlg ' + (isPub ? 'dlg-pub' : 'dlg-hh')}>
             <strong>{m[1]}({m[2]}):</strong>{m[3] + '\n'}

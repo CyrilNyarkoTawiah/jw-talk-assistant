@@ -331,10 +331,10 @@ function HomeInner({ onDiscover }: { onDiscover: () => void }) {
         <button
           className="lang-pill"
           style={{ marginLeft: 'auto' }}
-          title={getLang() === 'fr' ? 'Switch to English' : 'Passer en français'}
-          onClick={() => setLang(getLang() === 'fr' ? 'en' : 'fr')}
+          title={getLang() === 'fr' ? 'Switch to English' : getLang() === 'tw' ? 'Switch to English' : 'Passer en français'}
+          onClick={() => setLang(getLang() === 'en' ? 'fr' : getLang() === 'fr' ? 'tw' : 'en')}
         >
-          {getLang() === 'fr' ? 'EN' : 'FR'}
+          {getLang() === 'en' ? 'FR' : getLang() === 'fr' ? 'TW' : 'EN'}
         </button>
       </div>
 

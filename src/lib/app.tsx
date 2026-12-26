@@ -111,10 +111,15 @@ export function weekRange(w: { weekStart: string; weekEnd: string }): string {
 }
 
 /* ---- language (content language: English | French) ---- */
-export type AppLang = 'en' | 'fr'
+export type AppLang = 'en' | 'fr' | 'tw'
+
+const LANGS: AppLang[] = ['en', 'fr', 'tw']
 
 export function getLang(): AppLang {
-  try { return localStorage.getItem('jwtalk_lang') === 'fr' ? 'fr' : 'en' } catch { return 'en' }
+  try {
+    const v = localStorage.getItem('jwtalk_lang')
+    return (LANGS as string[]).includes(v ?? '') ? (v as AppLang) : 'en'
+  } catch { return 'en' }
 }
 
 export function setLang(l: AppLang) {
@@ -122,13 +127,27 @@ export function setLang(l: AppLang) {
   location.reload()
 }
 
-/** Rewrite an English WOL/jw.org URL into the active language (same doc ids, French route r30/lp-f). */
+/**
+ * Rewrite an English WOL/jw.org URL into the active language.
+ * Same doc ids everywhere; routes: French r30/lp-f, Twi r33/lp-tw.
+ * The Twi daily-text page is not published, so dt links stay English in Twi mode.
+ */
 export function localizedUrl(url: string, lang: AppLang): string {
-  if (!url || lang !== 'fr') return url
+  if (!url || lang === 'en') return url
+  if (lang === 'fr') {
+    return url
+      .replace('/en/wol/d/r1/lp-e/', '/fr/wol/d/r30/lp-f/')
+      .replace('/en/wol/pc/r1/lp-e/', '/fr/wol/pc/r30/lp-f/')
+      .replace('/en/wol/mp/r1/lp-e/', '/fr/wol/mp/r30/lp-f/')
+      .replace('/en/wol/b/r1/lp-e/', '/fr/wol/b/r30/lp-f/')
+      .replace('https://www.jw.org/en/', 'https://www.jw.org/fr/')
+  }
+  // tw
   return url
-    .replace('/en/wol/d/r1/lp-e/', '/fr/wol/d/r30/lp-f/')
-    .replace('/en/wol/pc/r1/lp-e/', '/fr/wol/pc/r30/lp-f/')
-    .replace('/en/wol/mp/r1/lp-e/', '/fr/wol/mp/r30/lp-f/')
-    .replace('/en/wol/b/r1/lp-e/', '/fr/wol/b/r30/lp-f/')
-    .replace('https://www.jw.org/en/', 'https://www.jw.org/fr/')
+    .replace('/en/wol/dt/r1/lp-e/', '/en/wol/dt/r1/lp-e/') // no Twi daily-text page
+    .replace('/en/wol/d/r1/lp-e/', '/tw/wol/d/r33/lp-tw/')
+    .replace('/en/wol/pc/r1/lp-e/', '/tw/wol/pc/r33/lp-tw/')
+    .replace('/en/wol/mp/r1/lp-e/', '/tw/wol/mp/r33/lp-tw/')
+    .replace('/en/wol/b/r1/lp-e/', '/tw/wol/b/r33/lp-tw/')
+    .replace('https://www.jw.org/en/', 'https://www.jw.org/tw/')
 }

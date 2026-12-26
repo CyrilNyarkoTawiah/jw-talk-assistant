@@ -127,6 +127,27 @@
       "meetingsHub": "https://wol.jw.org/en/wol/meetings/r1/lp-e",
       "dailyText": "https://wol.jw.org/en/wol/dt/r1/lp-e",
       "meetingsHubFr": "https://wol.jw.org/fr/wol/meetings/r30/lp-f"
+    },
+    {
+      "weekStart": "2026-12-28",
+      "weekEnd": "2027-01-03",
+      "language": "en",
+      "lifeAndMinistry": {
+        "publication": "Our Christian Life and Ministry Meeting Workbook — November 2026",
+        "sourceUrl": "https://wol.jw.org/en/wol/d/r1/lp-e/202026409",
+        "sections": [],
+        "sourceUrlFr": "https://wol.jw.org/fr/wol/d/r30/lp-f/202026409"
+      },
+      "watchtower": {
+        "publication": "The Watchtower (Study) — 2026",
+        "articleTitle": "Examine the Scriptures Daily",
+        "studyDate": "December 28–January 3 study week",
+        "sourceUrl": "https://wol.jw.org/en/wol/d/r1/lp-e/2026605",
+        "sourceUrlFr": "https://wol.jw.org/fr/wol/d/r30/lp-f/2026605"
+      },
+      "meetingsHub": "https://wol.jw.org/en/wol/meetings/r1/lp-e",
+      "dailyText": "https://wol.jw.org/en/wol/dt/r1/lp-e",
+      "meetingsHubFr": "https://wol.jw.org/fr/wol/meetings/r30/lp-f"
     }
   ]
 }
